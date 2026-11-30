@@ -21,6 +21,10 @@ Item_Forcelist = {
   ["artillery-wagon"] = true
 }
 
+-- Part of the forcelist implementation operates under the
+-- ... assumption that listed recipes have only one result.
+-- >> Make sure to edit the recipe inside the compatibility 
+-- ... file to comply with this assumption.
 Recipe_ForceList = {
   ["rail"] = true
 }
@@ -115,8 +119,6 @@ end
 -- =====================
 
 -- Prep for breakdown feature
--- >> Bonus: Recycling-style mods can use this as a list of...
--- ... items to mark as "bad recycle recipes".
 Item_Made_Free_Ingredients = {}
 
 -- Checking all non-recycling recipes
@@ -124,7 +126,8 @@ local recipes = data.raw["recipe"]
 for _, recipe in pairs(recipes) do
   if (not recipe.categories or recipe.categories[1] ~= "recycling") -- here to say "these recipes should not be considered paths for recipe breakdown logic"
   then
-    local result = Get_Recipe_Result(recipe)
+    -- As a default, can assume that we try to interpret as the iterated result
+    local result, overwrite_recipe_results = Get_Forced_Or_Free_Recipe_Result(recipe, Recipe_ForceList, items_to_be_free)
 
     local result_name = nil
     local result_amount = nil
@@ -134,22 +137,28 @@ for _, recipe in pairs(recipes) do
       result_amount = result.amount
     end
 
-    if (result_name and (Recipe_ForceList[recipe.name] or items_to_be_free[result_name]))
+    if (result_name)
     then
-      local new_ingreds = {}
+      local breakdown_ingreds = {}
       for _, ingredient in ipairs(recipe.ingredients) do
         -- Blocks circular breakdown scenarios
         if (ingredient.name ~= result_name)
         then
           local new_ingredient = table.deepcopy(ingredient)
           new_ingredient.amount = new_ingredient.amount / result_amount
-          table.insert(new_ingreds, new_ingredient)
+          table.insert(breakdown_ingreds, new_ingredient)
         end
       end
 
-      if (#new_ingreds > 0)
+      if (#breakdown_ingreds > 0)
       then
-        Item_Made_Free_Ingredients[result_name] = new_ingreds
+        Item_Made_Free_Ingredients[result_name] = breakdown_ingreds
+      end
+
+      -- This is a sign to set only result as the free thing
+      if (overwrite_recipe_results)
+      then
+        recipe.results = { result }
       end
 
       Make_Recipe_Free(recipe)

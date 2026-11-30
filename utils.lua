@@ -3,12 +3,28 @@ function Add_Or_Increment_Table_Value(table, key, value)
   table[key] = table[key] + value
 end
 
-function Get_Recipe_Result(recipe)
-  if (recipe.results and #recipe.results == 1)
+function Get_Forced_Or_Free_Recipe_Result(recipe, recipe_forcelist, items_to_be_free_table)
+  if (recipe.results)
   then
-    return recipe.results[1]
+    local result_count = #recipe.results
+
+    -- If recipe is forced, just grab first one
+    if (recipe_forcelist[recipe.name] and result_count > 0)
+    then
+      return recipe.results[1], (result_count > 1)
+    end
+
+    -- Otherwise, scan for something to be made free
+    for i = 1, result_count do
+      local result = recipe.results[i]
+      if (items_to_be_free_table[result.name])
+      then
+        return result, (result_count > 1)
+      end
+    end
+
   end
-  return nil
+  return nil, nil
 end
 
 function Make_Recipe_Free(recipe)
