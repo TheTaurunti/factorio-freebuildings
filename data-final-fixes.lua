@@ -95,7 +95,7 @@ for _, group in ipairs(item_check_groups) do
   for _, thing in pairs(data.raw[group]) do
     if (
           Item_Forcelist[thing.name]
-          or (thing.place_result and not Item_Blacklist[thing.name])
+          or (thing.place_result and not Item_Blacklist[thing.name] and not thing.plant_result)
         )
     then
       items_to_be_free[thing.name] = true
