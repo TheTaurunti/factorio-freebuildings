@@ -21,6 +21,13 @@ Item_Forcelist = {
   ["artillery-wagon"] = true
 }
 
+Recipe_Blacklist = {
+  -- as of 2026-12-02 this is only used by Space Exploration...
+  -- ... and it's only purpose for THAT mod is to improve the ...
+  -- ... user experience and avoid them looking at a recipe ...
+  -- ... that takes no inputs and provides no outputs in every assembler.
+}
+
 -- Part of the forcelist implementation operates under the
 -- ... assumption that listed recipes have only one result.
 -- >> Make sure to edit the recipe inside the compatibility 
@@ -124,7 +131,11 @@ Item_Made_Free_Ingredients = {}
 -- Checking all non-recycling recipes
 local recipes = data.raw["recipe"]
 for _, recipe in pairs(recipes) do
-  if (not recipe.categories or recipe.categories[1] ~= "recycling") -- here to say "these recipes should not be considered paths for recipe breakdown logic"
+  -- "Not a blacklisted recipe"
+  -- and "does not have defined categories"
+  -- or "has defined categories but the first one is not recycling"
+  -- >> probably should check all categories but... usually people don't put multiple here.
+  if (not Recipe_Blacklist[recipe.name] and (not recipe.categories or recipe.categories[1] ~= "recycling")) 
   then
     -- As a default, can assume that we try to interpret as the iterated result
     local result, overwrite_recipe_results = Get_Forced_Or_Free_Recipe_Result(recipe, Recipe_ForceList, items_to_be_free)
@@ -134,11 +145,22 @@ for _, recipe in pairs(recipes) do
     if (result)
     then
       result_name = result.name
-      result_amount = result.amount
+      result_amount = result.amount or 1 -- "result.amount" is an optional field :/
     end
 
     if (result_name)
     then
+      -- I can use this command to write to the log file.
+      -- log("")
+      -- log("Working with recipe: \"" .. recipe.name .. "\"")
+      -- log("Result name: " .. result_name)
+      -- if (result_amount)
+      -- then
+      --   log("Result Amount: " .. tostring(result_amount))
+      -- else
+      --   log("No result amount found...")
+      -- end
+
       local breakdown_ingreds = {}
       for _, ingredient in ipairs(recipe.ingredients) do
         -- Blocks circular breakdown scenarios

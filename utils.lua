@@ -48,7 +48,12 @@ end
 function Mult_Recipe_Output(recipe)
   if (#recipe.results < 1) then return end
   local first_result = recipe.results[1]
-  first_result.amount = first_result.amount * ITEM_OUTPUT_AND_STACK_MULT
+  if (not first_result.amount)
+  then
+    first_result.amount = ITEM_OUTPUT_AND_STACK_MULT
+  else
+    first_result.amount = first_result.amount * ITEM_OUTPUT_AND_STACK_MULT
+  end
 end
 
 function Mult_Item_Stack_Size(item)
